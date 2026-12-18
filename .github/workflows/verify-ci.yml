@@ -1,0 +1,40 @@
+name: Nonpublishing plugin checks
+on:
+  push:
+    branches: [validate/ci-repair-1218-android]
+permissions:
+  contents: read
+env:
+  CIRCLE_PROJECT_USERNAME: rgleason
+  CIRCLE_PROJECT_REPONAME: climatology_pi
+  CIRCLE_BRANCH: tp-review
+  CIRCLE_SHA1: 8fa314ed44c8c8c2e315a2061e2fb521d8341fa3
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OCPN_TARGET: android-arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8fa314ed44c8c8c2e315a2061e2fb521d8341fa3
+          persist-credentials: false
+      - name: Compile and package using the CircleCI Android image
+        run: |
+          docker run --rm -v "$PWD:/home/circleci/project" -w /home/circleci/project \
+            -e CIRCLE_PROJECT_USERNAME -e CIRCLE_PROJECT_REPONAME -e CIRCLE_SHA1 -e CIRCLE_BRANCH \
+            -e CIRCLECI=true -e OCPN_TARGET cimg/android:2023.12-ndk \
+            bash -ec 'sudo chown -R circleci:circleci .; chmod +x ci/*.sh; bash ci/circleci-build-android-arm64.sh'
+          mkdir import
+          cp build/*.xml import/
+          package=$(echo build/*.tar.gz)
+          python3 ci/embed-package-metadata.py "$package" build/*.xml "import/${package##*/}"
+          sha256sum import/*.tar.gz
+          tar xOzf import/*.tar.gz --wildcards '*/libclimatology_pi.so' > /tmp/plugin.so
+          readelf -h -lW /tmp/plugin.so
+          python3 ci/translations.py import/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64
+          path: import/
