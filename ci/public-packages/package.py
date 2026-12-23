@@ -63,11 +63,14 @@ def make_package(args):
         assert len(content) == output['bytes'], output['file']
         assert digest(content) == output['sha256'], output['file']
     label = f'{args.target}-{args.target_version}-{args.arch.replace(";", "-")}'
+    tag = TAG
     if args.kind == 'windows' and args.arch == 'x86_64':
         label += '-wx' + args.wx_version.replace('.', '')
+        if args.wx_version == '3.4.0':
+            tag = f'v{VERSION}-wx340-preview'
     name = f'climatology_pi-{VERSION}-{label}'
-    url = f'{REPO}/releases/download/{TAG}/{name}.tar.gz'
-    info_url = f'{REPO}/releases/tag/{TAG}'
+    url = f'{REPO}/releases/download/{tag}/{name}.tar.gz'
+    info_url = f'{REPO}/releases/tag/{tag}'
     if args.publication_repository:
         if not args.publication_version:
             raise ValueError('Cloudsmith publication requires a repository and version')
