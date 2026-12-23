@@ -1,5 +1,7 @@
 name: Plugin Manager packages
 on:
+  push:
+    branches: ['release/climatology-*']
   workflow_dispatch:
     inputs:
       groups:
@@ -179,13 +181,13 @@ jobs:
           path: public-packages/
 
   windows64:
-    if: ${{ inputs.groups == 'all' || contains(inputs.groups, 'windows64') }}
+    if: ${{ github.event_name == 'push' || inputs.groups == 'all' || contains(inputs.groups, 'windows64') }}
     name: Windows x64 wx${{ matrix.wx }} stock host
     runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:
-        wx: ['3.3.4', '3.2.9']
+        wx: ${{ fromJSON(github.event_name == 'push' && '["3.4.0"]' || '["3.3.4","3.2.9","3.4.0"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
@@ -251,7 +253,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: retained-packages
-          pattern: '!windows-x64-wx3.2.9'
+          pattern: '!windows-x64-wx3.[24].*'
           run-id: ${{ inputs.groups == 'validate' && inputs.run_id || github.run_id }}
           github-token: ${{ github.token }}
       - uses: actions/setup-python@v5

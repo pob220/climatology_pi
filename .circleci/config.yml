@@ -286,7 +286,23 @@ workflows:
               - equal: [wx329, << pipeline.parameters.only >>]
         jobs:
           - publication-contracts
-          - verify-wx329
+          - verify-windows-x64:
+              name: verify-wx329
+              wx_version: "3.2.9"
+              package_path: compatibility/windows-x64-wx329
+
+    windows-wx340-preview:
+        when:
+            or:
+              - and:
+                - equal: [master, << pipeline.git.branch >>]
+                - not: << pipeline.parameters.only >>
+              - equal: [wx340, << pipeline.parameters.only >>]
+        jobs:
+          - verify-windows-x64:
+              name: verify-wx340
+              wx_version: "3.4.0"
+              package_path: compatibility/windows-x64-wx340
 
 orbs:
     cloudsmith: cloudsmith/cloudsmith@3.0.0
@@ -417,12 +433,15 @@ commands:
 # provide the wxWidgets QT information.
 
 jobs:
-    verify-wx329:
+    verify-windows-x64:
+        parameters:
+            wx_version: {type: string}
+            package_path: {type: string}
         executor:
             name: win/server-2022
             shell: bash.exe
         environment:
-            CLIMATOLOGY_WX_VERSION: "3.2.9"
+            CLIMATOLOGY_WX_VERSION: << parameters.wx_version >>
         steps:
         - checkout
         - run:
@@ -440,7 +459,7 @@ jobs:
             path: artifacts
             destination: qualification
         - store_artifacts:
-            path: compatibility/windows-x64-wx329
+            path: << parameters.package_path >>
             destination: compatibility
 ## ---------------------
 ## Publication (ci/PUBLISHING.md)

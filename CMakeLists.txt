@@ -71,9 +71,9 @@ set(LONG_DESCRIPTION "Climatology provides overlay capabilities for historical w
 
 set(VERSION_MAJOR "2")
 set(VERSION_MINOR "0")
-set(VERSION_PATCH "5")
+set(VERSION_PATCH "6")
 set(VERSION_TWEAK "0")
-set(VERSION_DATE  "18/12/2026")#DD/MM/YYYY format
+set(VERSION_DATE  "23/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
 
 set(OCPN_API_VERSION_MAJOR "1")
@@ -82,7 +82,7 @@ set(OCPN_API_VERSION_MINOR "18")
 set(WX_VER "32")
 set(WX_VER_PATCH "8")
 
-set(TP_COMMENT "  * Fix Android Back when closing Climatology and restore Windows x64 and Debian ARM builds")
+set(TP_COMMENT "  * Add a Windows x64 build for the OpenCPN preview with wxWidgets 3.4.0")
 
 set(PARENT "opencpn")
 

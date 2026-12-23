@@ -19,11 +19,17 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 WX_VERSION = os.environ.get('CLIMATOLOGY_WX_VERSION', '3.3.4')
-SDK_FILES = {'3.3.4': 'windows64-sdk.json', '3.2.9': 'windows64-wx329-sdk.json'}
+SDK_FILES = {'3.3.4': 'windows64-sdk.json',
+             '3.2.9': 'windows64-wx329-sdk.json',
+             '3.4.0': 'windows64-wx340-sdk.json'}
 if WX_VERSION not in SDK_FILES:
     raise ValueError('Unsupported Windows wxWidgets SDK: ' + WX_VERSION)
-WORK = ROOT / ('.windows64' if WX_VERSION == '3.3.4' else '.windows64-wx329')
-ARTIFACTS = ROOT / 'artifacts' / ('windows-x64' if WX_VERSION == '3.3.4' else 'windows-x64-wx329')
+PRIMARY = WX_VERSION == '3.3.4'
+WX_SUFFIX = 'wx' + WX_VERSION.replace('.', '')
+target = 'windows-x64' if PRIMARY else 'windows-x64-' + WX_SUFFIX
+WORK = ROOT / ('.windows64' if PRIMARY else '.windows64-' + WX_SUFFIX)
+ARTIFACTS = ROOT / 'artifacts' / target
+PACKAGE_DIR = ROOT / 'public-packages' if PRIMARY else ROOT / 'compatibility' / target
 
 from windows_abi import validate as validate_windows_abi
 from cloudsmith_publication import context as publication_context, publication_plan
@@ -108,7 +114,7 @@ def prepare_sdk():
     sdk = WORK / 'sdk'
     sdk.mkdir(parents=True, exist_ok=True)
     host_exports = import_library(host / 'opencpn.exe', sdk / 'opencpn.lib')
-    import_library(host / 'z.dll', sdk / 'z.lib')
+    import_library(host / pin.get('zlib_dll', 'z.dll'), sdk / 'z.lib')
     wx = WORK / ('wxWidgets-' + WX_VERSION)
     for filename, expected in pin['wx_archives'].items():
         path = cache / filename
@@ -123,7 +129,7 @@ def prepare_sdk():
         if counterpart.is_file() and digest(image) != digest(counterpart):
             raise RuntimeError(f'Host/wxWidgets runtime mismatch: {image.name}')
     os.environ['PATH'] = str(host) + os.pathsep + str(wxlib) + os.pathsep + os.environ['PATH']
-    os.environ['WX_VER'] = '32' if WX_VERSION == '3.2.9' else '33'
+    os.environ['WX_VER'] = ''.join(WX_VERSION.split('.')[:2])
     os.environ['OCPN_TARGET'] = 'MSVC-x64'
     (ARTIFACTS / 'sdk-provenance.json').write_text(json.dumps(pin, indent=2) + '\n')
     return sdk, wx, wxlib, host_exports
@@ -168,26 +174,30 @@ def main():
         '-DCLIMATOLOGY_WINDOWS_IMPORT_LIBRARY=' + str(sdk / 'opencpn.lib'),
         '-DCLIMATOLOGY_WINDOWS_ZLIB_LIBRARY=' + str(sdk / 'z.lib'))
     run('cmake', '--build', work, '--config', 'Release', '--parallel', '3')
-    run('ctest', '--test-dir', work, '-C', 'Release', '--output-on-failure')
+    run('ctest', '--test-dir', work, '-C', 'Release', '--output-on-failure',
+        '--no-tests=error', '--output-junit', ARTIFACTS / 'ctest.xml')
     library = work / 'Release/climatology_pi.dll'
     verify_host_imports(library, host_exports)
     publication_args = []
-    if os.environ.get('CIRCLECI') == 'true' and WX_VERSION == '3.3.4':
+    if os.environ.get('CIRCLECI') == 'true' and PRIMARY:
         repository, version = publication_context()
         publication_args = ['--publication-repository', repository, '--publication-version', version]
     run(sys.executable, ROOT / 'ci/public-packages/package.py', '--binary', library,
         '--build-dir', work, '--kind', 'windows', '--target', 'msvc-64',
-        '--target-version', '10', '--arch', 'x86_64', '--wx-version', WX_VERSION, *publication_args)
-    package_dir = ROOT / ('public-packages' if WX_VERSION == '3.3.4' else 'compatibility/windows-x64-wx329')
-    archive = next(package_dir.glob('*.tar.gz'))
+        '--target-version', '10', '--arch', 'x86_64', '--wx-version', WX_VERSION,
+        '--output', PACKAGE_DIR, *publication_args)
+    archives = sorted(PACKAGE_DIR.glob('*.tar.gz'))
+    if len(archives) != 1:
+        raise RuntimeError('Expected exactly one Windows x64 package')
+    archive = archives[0]
     run(sys.executable, ROOT / 'ci/public-packages/windows-host.py', archive, WORK / 'host')
     if publication_args:
-        plan = publication_plan(package_dir, repository, version)
-        (package_dir / 'publication-plan.json').write_text(json.dumps(plan, indent=2) + '\n')
+        plan = publication_plan(PACKAGE_DIR, repository, version)
+        (PACKAGE_DIR / 'publication-plan.json').write_text(json.dumps(plan, indent=2) + '\n')
         publication_artifacts = ARTIFACTS / 'publication'
         publication_artifacts.mkdir(parents=True, exist_ok=True)
         for path in (archive, archive.with_name(archive.name[:-len('.tar.gz')] + '.xml'),
-                     package_dir / 'publication-plan.json'):
+                     PACKAGE_DIR / 'publication-plan.json'):
             shutil.copy2(path, publication_artifacts / path.name)
 
 if __name__ == '__main__':

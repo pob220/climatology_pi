@@ -1,11 +1,16 @@
-# Climatology 2.0.2 for OpenCPN
+# Climatology 2.0.6 for OpenCPN
 
-The plugin is **Climatology 2.0.2**, represented as **2.0.2.0** in the toolkit's
+The plugin is **Climatology 2.0.6**, represented as **2.0.6.0** in the toolkit's
 four-component package metadata. Every current package contains the
 **ocpn-climatology-2026.2** dataset, identified by its manifest, source provenance
 and 52 scientific output checksums. Windows x64 packages labelled `wx334` and
 `wx329` select different host wxWidgets ABIs; both contain this same plugin
 version and scientific dataset. See [Plugin Manager packages](docs/PLUGIN_MANAGER_RELEASE.md).
+
+The Windows x64 package ending in `-wx340.tar.gz` targets OpenCPN 5.15.0
+preview build `c6e5e11` with wxWidgets 3.4.0. Download the tarball and use
+**Import Plugin** in OpenCPN. The preview and existing Windows x64 hosts
+share the `msvc-64` catalogue identifier.
 
 Climatology preserves the function-pointer interface used by Weather Routing
 and provides strict readers, reproducible Python builders, source provenance

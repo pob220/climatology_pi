@@ -131,9 +131,9 @@ def make_package(args):
     assert sum(n.endswith('.mo') for n in entries) >= 30, 'Translation catalogs are missing'
     entries[f'{data_root}/data/package-provenance.json'] = (json.dumps(provenance, indent=2) + '\n').encode()
     if args.output is None:
-        args.output = Path('compatibility/windows-x64-wx329' if
-                           args.kind == 'windows' and args.arch == 'x86_64' and
-                           args.wx_version == '3.2.9' else 'public-packages')
+        args.output = Path('public-packages')
+        if args.kind == 'windows' and args.arch == 'x86_64' and args.wx_version != '3.3.4':
+            args.output = Path('compatibility') / ('windows-x64-wx' + args.wx_version.replace('.', ''))
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / f'{name}.tar.gz'
     with archive.open('wb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=EPOCH) as compressed:
@@ -172,7 +172,7 @@ if __name__ == '__main__':
     parser.add_argument('--target-version', required=True)
     parser.add_argument('--arch', required=True)
     parser.add_argument('--api-version', default='1.18')
-    parser.add_argument('--wx-version', choices=['3.2.9', '3.3.4'])
+    parser.add_argument('--wx-version', choices=['3.2.9', '3.3.4', '3.4.0'])
     parser.add_argument('--binary-source-revision', help='Retained CI binary revision when only repackaging data/locales')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--publication-repository')
